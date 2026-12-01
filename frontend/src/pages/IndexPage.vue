@@ -21,6 +21,7 @@
       </q-card-section>
     </q-card>
 
+    <!-- เพิ่ม class q-mb-md เพื่อเว้นระยะห่างจากการ์ดถัดไป -->
     <q-card class="q-mb-md">
       <q-card-section>
         <div class="text-h6">Docker Concepts (สรุปสั้น ๆ)</div>
@@ -35,7 +36,7 @@
       </q-card-section>
     </q-card>
 
-    <q-card>
+    <q-card class="q-mb-md">
       <q-card-section>
         <div class="text-h6">Docker Quick Reference</div>
         <q-list bordered separator class="q-mt-sm">
@@ -55,10 +56,48 @@
         </q-list>
       </q-card-section>
     </q-card>
+
+    <!-- การ์ดแสดงข้อมูลที่ดึงมาจาก Express API (/api/demo) -->
+    <q-card>
+      <q-card-section>
+        <div class="text-h6">ข้อมูลจาก Express API</div>
+
+        <!-- แสดงตัวหมุนโหลดขณะกำลังเรียก API -->
+        <q-spinner v-if="loading" color="primary" size="2em" aria-label="กำลังโหลด" />
+
+        <!-- แสดงข้อความแจ้งเตือนเมื่อเรียก API ไม่สำเร็จ -->
+        <q-banner v-else-if="apiError" class="bg-red-1 text-red-9" role="alert">
+          {{ apiError }}
+        </q-banner>
+
+        <!-- แสดงรายการข้อมูลเมื่อโหลดสำเร็จ -->
+        <q-list v-else-if="apiData" bordered separator class="q-mt-sm">
+          <q-item v-for="(item, key) in apiData" :key="key">
+            <q-item-section>
+              <q-item-label>{{ item.title }}</q-item-label>
+              <q-item-label caption>{{ item.detail }}</q-item-label>
+            </q-item-section>
+          </q-item>
+        </q-list>
+
+        <!-- ปุ่มกดเรียกข้อมูลใหม่และปิดการใช้งานชั่วคราวระหว่างกำลังโหลด -->
+        <q-btn
+          class="q-mt-md"
+          color="primary"
+          label="โหลดข้อมูลใหม่"
+          :disable="loading"
+          @click="fetchData"
+        />
+      </q-card-section>
+    </q-card>
   </q-page>
 </template>
 
 <script setup>
+// นำเข้า hook ของ Vue และ axios สำหรับเรียก API
+import { onMounted, ref } from 'vue'
+import axios from 'axios'
+
 const gitSteps = [
   {
     title: 'แก้โค้ด Quasar ใน src/',
@@ -119,4 +158,33 @@ const dockerQuickRef = [
     whenToUse: 'ใช้เมื่อต้องการหยุดและลบ container รวมถึงเครือข่ายที่สร้างจาก Docker Compose เมื่อเลิกใช้งาน',
   },
 ]
+
+// เก็บข้อมูล API, สถานะกำลังโหลด และข้อความผิดพลาด
+const apiData = ref(null)
+const loading = ref(false)
+const apiError = ref('')
+
+// ดึงข้อมูลจาก /api/demo ผ่าน proxy ของ dev server หรือ Nginx
+async function fetchData() {
+  loading.value = true
+  apiError.value = ''
+  try {
+    const { data } = await axios.get('/api/demo', { timeout: 5000 })
+    apiData.value = data
+  } catch {
+    apiError.value = 'โหลดข้อมูลจาก Express API ไม่สำเร็จ ลองกดโหลดข้อมูลใหม่'
+  } finally {
+    loading.value = false
+  }
+}
+
+// เรียกข้อมูลอัตโนมัติเมื่อเปิดหน้า
+onMounted(fetchData)
 </script>
+```[cite: 1]
+
+### ทดสอบหน้าเว็บ
+
+1. รัน Express ที่พอร์ต 3000 ค้างไว้ (`npm start` ใน `backend`) แล้วรัน Quasar dev server จากรากโปรเจกต์:
+   ```bash
+   npm --prefix frontend run dev

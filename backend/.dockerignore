@@ -1,0 +1,8 @@
+```dockerignore
+node_modules
+logs
+.git
+.env
+.env.*
+*.log
+```
